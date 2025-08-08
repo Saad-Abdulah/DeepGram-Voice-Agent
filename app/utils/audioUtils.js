@@ -21,8 +21,7 @@ export function createAudioBuffer(audioContext, data, sampleRate = 24000) {
 export function playAudioBuffer(audioContext, buffer, startTimeRef, analyzer) {
   const source = audioContext.createBufferSource();
   source.buffer = buffer;
-  source.connect(analyzer); // Connect to the analyzer
-  analyzer.connect(audioContext.destination); // Connect the analyzer to the destination
+  source.connect(analyzer); // Connect to the analyzer; downstream routing handled by caller
 
   const currentTime = audioContext.currentTime;
   if (startTimeRef.current < currentTime) {

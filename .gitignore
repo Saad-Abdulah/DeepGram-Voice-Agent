@@ -20,14 +20,26 @@
 .DS_Store
 *.pem
 .vscode
+.idea
+.history
 
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+*.log
 
 # env files
+.env
+.env.*
 .env*.local
+
+# local data & caches
+/temp/
+/chroma/
+Requirements-Doc/
+*.sqlite3
+*.bin
 
 # vercel
 .vercel
@@ -35,3 +47,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# package managers
+package-lock.json

@@ -8,10 +8,15 @@ export const getAuthToken = async () => {
 };
 
 export const sendMicToSocket = (socket: WebSocket) => (event: AudioProcessingEvent) => {
+  if (!socket || socket.readyState !== WebSocket.OPEN) return;
   const inputData = event?.inputBuffer?.getChannelData(0);
   const downsampledData = downsample(inputData, 48000, 16000);
   const audioDataToSend = convertFloat32ToInt16(downsampledData);
-  socket.send(audioDataToSend);
+  try {
+    socket.send(audioDataToSend);
+  } catch (e) {
+    // swallow send errors when socket is closing/closed
+  }
 };
 
 export const sendSocketMessage = (socket: WebSocket, message: DGMessage) => {

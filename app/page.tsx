@@ -24,6 +24,10 @@ import Header from "./components/Header";
 import { useStsQueryParams } from "./hooks/UseStsQueryParams";
 import { useDeepgram } from "./context/DeepgramContextProvider";
 import BehindTheScenes from "./components/BehindTheScenes";
+import { ChromaDBStatus } from "./components/ChromaDBStatus";
+import { MeetingBooking } from "./components/MeetingBooking";
+import { useMeetingBooking } from "./context/MeetingBookingContextProvider";
+import { MeetingBookingTest } from "./components/MeetingBookingTest";
 
 const DesktopMenuItems = () => {
   const { prompt } = useStsQueryParams();
@@ -42,8 +46,10 @@ const DesktopMenuItems = () => {
 export default function Home() {
   const { messages, status } = useVoiceBot();
   const { rateLimited } = useDeepgram();
+  const { state: bookingState } = useMeetingBooking();
   const [conversationOpen, setConversationOpen] = useState(false);
   const [behindTheScenesOpen, setBehindTheScenesOpen] = useState(false);
+  const [showMeetingBooking, setShowMeetingBooking] = useState(false);
 
   const toggleConversation = () => setConversationOpen(!conversationOpen);
 
@@ -163,6 +169,18 @@ export default function Home() {
         />
         <MobileMenu className="fixed md:hidden bottom-4 right-4 text-gray-200" />
       </Suspense>
+
+      {/* ChromaDB Status (Development Only) */}
+      {process.env.NODE_ENV === 'development' && <ChromaDBStatus />}
+
+      {/* Meeting Booking Test (Development Only) */}
+      {process.env.NODE_ENV === 'development' && <MeetingBookingTest />}
+
+      {/* Meeting Booking Modal */}
+      <MeetingBooking 
+        isVisible={showMeetingBooking || bookingState.isBooking} 
+        onClose={() => setShowMeetingBooking(false)} 
+      />
     </main>
   );
 }

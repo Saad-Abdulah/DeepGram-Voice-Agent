@@ -4,6 +4,9 @@ import localFont from "next/font/local";
 import { DeepgramContextProvider } from "./context/DeepgramContextProvider";
 import { MicrophoneContextProvider } from "./context/MicrophoneContextProvider";
 import { VoiceBotProvider } from "./context/VoiceBotContextProvider";
+import { ChromaDBProvider } from "./context/ChromaDBContextProvider";
+import { MeetingBookingProvider } from "./context/MeetingBookingContextProvider";
+import { MeetingProvider } from "./context/MeetingContextProvider";
 import AnimatedBackground from "./components/AnimatedBackground";
 
 import "./globals.css";
@@ -45,11 +48,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${fonts} font-inter`}>
       <body>
         <AnimatedBackground>
-          <VoiceBotProvider>
-            <MicrophoneContextProvider>
-              <DeepgramContextProvider>{children}</DeepgramContextProvider>
-            </MicrophoneContextProvider>
-          </VoiceBotProvider>
+          <ChromaDBProvider>
+            <MeetingProvider>
+              <MeetingBookingProvider>
+                <VoiceBotProvider>
+                  <MicrophoneContextProvider>
+                    <DeepgramContextProvider>{children}</DeepgramContextProvider>
+                  </MicrophoneContextProvider>
+                </VoiceBotProvider>
+              </MeetingBookingProvider>
+            </MeetingProvider>
+          </ChromaDBProvider>
         </AnimatedBackground>
       </body>
     </html>

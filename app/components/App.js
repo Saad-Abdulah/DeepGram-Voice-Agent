@@ -14,6 +14,7 @@ import { isMobile } from "react-device-detect";
 import { usePrevious } from "@uidotdev/usehooks";
 import { useStsQueryParams } from "app/hooks/UseStsQueryParams";
 import RateLimited from "./RateLimited";
+import { useMeeting } from "../context/MeetingContextProvider";
 
 const AnimationManager = dynamic(() => import("./AnimationManager"), {
   ssr: false,
@@ -45,8 +46,10 @@ export const App = ({
   } = useMicrophone();
   const { socket, connectToDeepgram, socketState, rateLimited } = useDeepgram();
   const { voice, prompt, applyParamsToConfig } = useStsQueryParams();
+  const { checkForConfirmation, confirmMeeting, cancelMeeting, processAssistantMessage, processUserMessage } = useMeeting();
   const audioContext = useRef(null);
   const agentVoiceAnalyser = useRef(null);
+  const agentVoiceGain = useRef(null);
   const userVoiceAnalyser = useRef(null);
   const startTimeRef = useRef(-1);
   const [data, setData] = useState();
@@ -69,6 +72,13 @@ export const App = ({
       agentVoiceAnalyser.current = audioContext.current.createAnalyser();
       agentVoiceAnalyser.current.fftSize = 2048;
       agentVoiceAnalyser.current.smoothingTimeConstant = 0.96;
+
+      // Create gain node for agent TTS playback and connect analyzer -> gain -> destination
+      agentVoiceGain.current = audioContext.current.createGain();
+      // Increase volume (1.0 is unity). Adjust as needed; keep headroom to avoid clipping.
+      agentVoiceGain.current.gain.value = 1.8;
+      agentVoiceAnalyser.current.connect(agentVoiceGain.current);
+      agentVoiceGain.current.connect(audioContext.current.destination);
     }
   }, []);
 
@@ -141,8 +151,7 @@ export const App = ({
         const combinedStsConfig = applyParamsToConfig(defaultStsConfig);
 
         sendSocketMessage(socket, combinedStsConfig);
-        startMicrophone();
-        startListening(true);
+        // Defer starting microphone until SettingsApplied received
         if (pathname === "/") {
           // This is the "base" demo at /agent
           toggleSleep();
@@ -212,6 +221,14 @@ export const App = ({
         // Handle other types of messages such as strings
         setData(event.data);
         onMessageEvent(event.data);
+        // Start microphone only after SettingsApplied
+        try {
+          const parsed = JSON.parse(event.data);
+          if (parsed?.type === 'SettingsApplied') {
+            startMicrophone();
+            startListening(true);
+          }
+        } catch {}
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -295,6 +312,9 @@ export const App = ({
          */
         if (status !== VoiceBotStatus.SLEEPING) {
           addVoicebotMessage({ user: userTranscript });
+          
+          // Process user message for meeting tracking
+          processUserMessage(userTranscript);
         }
       };
 
@@ -306,6 +326,9 @@ export const App = ({
           startSpeaking();
           const assistantTranscript = data.content;
           addVoicebotMessage({ assistant: assistantTranscript });
+          
+          // Process assistant message for meeting detection
+          processAssistantMessage(assistantTranscript);
         }
       };
 
